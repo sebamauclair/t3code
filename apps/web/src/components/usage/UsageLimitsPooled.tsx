@@ -401,13 +401,23 @@ function SegmentTriggers({
           <button
             ref={segmentRef}
             type="button"
-            style={{ gridColumn: index, gridRow: 1, ...paceMark?.gappedTrack }}
+            style={{ gridColumn: index, gridRow: 1, ...(showAccountName && paceMark?.gappedTrack) }}
             aria-label={segmentLabel}
-            className="relative h-5 min-w-0 cursor-pointer rounded-md bg-muted text-start outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background data-[popup-open]:ring-1 data-[popup-open]:ring-inset data-[popup-open]:ring-border @2xl/pool:h-8"
+            className={cn(
+              "relative h-5 min-w-0 cursor-pointer rounded-md text-start outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background data-[popup-open]:ring-1 data-[popup-open]:ring-inset data-[popup-open]:ring-border",
+              showAccountName && "bg-muted @2xl/pool:h-8",
+            )}
           />
         }
       >
-        <div aria-hidden className="absolute inset-0 overflow-hidden rounded-md">
+        <div
+          aria-hidden
+          style={showAccountName ? undefined : paceMark?.gappedTrack}
+          className={cn(
+            "absolute inset-0 overflow-hidden rounded-md",
+            !showAccountName && "inset-y-1.5 bg-muted",
+          )}
+        >
           {/* Clipped inside the rounded clip so the bar's own corners keep their antialiasing. */}
           <div className="absolute inset-0" style={paceMark?.gap}>
             <div
@@ -432,7 +442,10 @@ function SegmentTriggers({
         {paceMark ? (
           <span
             aria-hidden
-            className="absolute inset-y-0.5 w-0.5 -translate-x-1/2 rounded-full bg-foreground"
+            className={cn(
+              "absolute inset-y-0.5 w-0.5 -translate-x-1/2 rounded-full bg-foreground",
+              !showAccountName && "inset-y-1.5",
+            )}
             style={paceMark.tick}
           />
         ) : null}
@@ -444,7 +457,12 @@ function SegmentTriggers({
             {index}
           </span>
         ) : null}
-        <div className="relative hidden h-full min-w-0 items-center gap-1.5 overflow-hidden rounded-md px-2 text-xs @2xl/pool:flex">
+        <div
+          className={cn(
+            "relative hidden h-full min-w-0 items-center gap-1.5 overflow-hidden rounded-md px-2 text-xs",
+            showAccountName && "@2xl/pool:flex",
+          )}
+        >
           {showAccountName ? (
             <AccountName
               account={account}
@@ -620,11 +638,16 @@ function PoolWindowCard({
           <span className="text-sm font-medium text-foreground">{label ?? pool.label}</span>
         ) : null}
         <span className="flex items-baseline gap-2">
-          <span className="text-base font-semibold text-foreground tabular-nums">
+          <span
+            className={cn(
+              "text-base font-semibold tabular-nums",
+              pool.remainingPercent === 0 ? "text-destructive" : "text-foreground",
+            )}
+          >
             {pool.remainingPercent}%
           </span>
           <span className="inline-flex items-center gap-2 text-sm text-muted-foreground">
-            <span>
+            <span className={singleWindow ? "sr-only" : undefined}>
               <T context="remaining usage percentage">left</T>
             </span>
             {pool.pace ? <PaceIcon pace={pool.pace} /> : null}
@@ -694,8 +717,9 @@ const LIMIT_DRIVER_LABELS: Readonly<Partial<Record<string, string>>> = {
   claudeAgent: "Claude",
   antigravity: "Google",
   grok: "Grok",
+  cursor: "Grok",
 };
-const LIMIT_DRIVER_ORDER = ["claudeAgent", "antigravity", "codex", "grok"];
+const LIMIT_DRIVER_ORDER = ["claudeAgent", "antigravity", "codex", "grok", "cursor"];
 const creditBalanceFormat = new Intl.NumberFormat(undefined, {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
@@ -822,8 +846,8 @@ export function UsageLimitsPooled({
         </p>
       ) : null}
       <SegmentPopoverContext value={segmentPopover}>
-        <div className="grid gap-4">
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+        <div className="@container/limits grid gap-4">
+          <div className="grid gap-3 @min-[18rem]/limits:grid-cols-2 @min-[34rem]/limits:grid-cols-4 @min-[34rem]/limits:gap-4">
             {pools
               .filter((pool) => pool.driver === "claudeAgent")
               .map((pool) => (
