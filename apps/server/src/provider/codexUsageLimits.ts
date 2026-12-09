@@ -20,6 +20,7 @@ export interface CodexRateLimitSnapshot {
   readonly limitId?: string | null;
   readonly planType?: string | null;
   readonly rateLimitReachedType?: string | null;
+  readonly credits?: { readonly balance?: string | null } | null;
   readonly primary?: CodexRateLimitWindow | null;
   readonly secondary?: CodexRateLimitWindow | null;
   readonly individualLimit?: {
@@ -123,13 +124,17 @@ export function codexRateLimitsToLimits(input: {
   readonly checkedAt: string;
 }): ServerProviderUsageLimits {
   const resetCredits = codexResetCreditsToContract(input.resetCredits);
-  const windows = codexRateLimitsToWindows(input.rateLimitsByLimitId?.codex ?? input.snapshot);
+  const snapshot = input.rateLimitsByLimitId?.codex ?? input.snapshot;
+  const windows = codexRateLimitsToWindows(snapshot);
+  const balance = snapshot.credits?.balance ?? input.snapshot.credits?.balance;
+  const creditBalance = balance?.trim() ? Number(balance) : NaN;
   return {
     ...makeUsageLimits({
       checkedAt: input.checkedAt,
       windows,
     }),
     ...(resetCredits ? { resetCredits } : {}),
+    ...(Number.isFinite(creditBalance) && creditBalance >= 0 ? { creditBalance } : {}),
   };
 }
 

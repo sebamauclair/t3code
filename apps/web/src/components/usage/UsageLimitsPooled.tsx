@@ -18,7 +18,6 @@ import { normalizeProviderAccentColor } from "@t3tools/client-runtime/state/prov
 import { AlertTriangleIcon, ExternalLinkIcon, TicketIcon } from "lucide-react";
 import {
   createContext,
-  Fragment,
   type ReactNode,
   type RefObject,
   use,
@@ -437,12 +436,14 @@ function SegmentTriggers({
             style={paceMark.tick}
           />
         ) : null}
-        <span
-          aria-hidden
-          className="absolute inset-0 flex items-center justify-center overflow-hidden rounded-md text-3xs leading-none font-semibold text-foreground/80 tabular-nums @2xl/pool:hidden"
-        >
-          {index}
-        </span>
+        {showAccountName ? (
+          <span
+            aria-hidden
+            className="absolute inset-0 flex items-center justify-center overflow-hidden rounded-md text-3xs leading-none font-semibold text-foreground/80 tabular-nums @2xl/pool:hidden"
+          >
+            {index}
+          </span>
+        ) : null}
         <div className="relative hidden h-full min-w-0 items-center gap-1.5 overflow-hidden rounded-md px-2 text-xs @2xl/pool:flex">
           {showAccountName ? (
             <AccountName
@@ -610,14 +611,16 @@ function PoolWindowCard({
 }) {
   const m = useMessages();
   const nextRefill = pool.resets.find((reset) => reset.at > now && reset.restoresPercent > 0);
+  const singleWindow = pool.members.length === 1 ? pool.members[0]?.window : undefined;
+  const singleReset = singleWindow ? formatResetsIn(singleWindow, now, m) : null;
   return (
-    <div className="grid items-center gap-x-6 gap-y-3 rounded-lg border border-border/60 p-4 md:grid-cols-[11rem_minmax(0,1fr)]">
-      <div className="flex flex-col gap-1">
+    <div className="grid gap-1.5 border-b border-border/60 py-2">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
         {label !== null ? (
           <span className="text-sm font-medium text-foreground">{label ?? pool.label}</span>
         ) : null}
         <span className="flex items-baseline gap-2">
-          <span className="text-3xl font-semibold text-foreground tabular-nums">
+          <span className="text-base font-semibold text-foreground tabular-nums">
             {pool.remainingPercent}%
           </span>
           <span className="inline-flex items-center gap-2 text-sm text-muted-foreground">
@@ -639,28 +642,34 @@ function PoolWindowCard({
         ) : null}
       </div>
       <PoolBar pool={pool} color={color} now={now} />
-      {description ? (
-        <p className="text-xs text-muted-foreground md:col-span-2">{description}</p>
-      ) : null}
+      {singleReset ? <span className="text-xs text-muted-foreground">{singleReset}</span> : null}
+      {description ? <p className="text-xs text-muted-foreground">{description}</p> : null}
     </div>
   );
 }
 
 function PoolSection({ pool, now }: { readonly pool: LimitPool; readonly now: number }) {
   const color = barColor(pool.driver);
-  const label = providerClients.get(pool.driver)?.label ?? String(pool.driver);
+  const label =
+    LIMIT_DRIVER_LABELS[pool.driver] ??
+    providerClients.get(pool.driver)?.label ??
+    String(pool.driver);
   const windows = displayLimitWindows(pool);
   const m = useMessages();
   return (
-    <section className="flex flex-col gap-3">
-      <h2 className="flex items-center gap-2 text-sm font-medium text-foreground">
-        <ProviderInstanceIcon
-          driverKind={pool.driver}
-          displayName={label}
-          indicatorBackground="var(--background)"
-          className="size-5"
-          iconClassName="size-4 text-foreground/80"
-        />
+    <section className="min-w-0 border-t border-border pt-2">
+      <h2 className="mb-1 flex items-center gap-2 text-sm font-medium text-foreground">
+        {pool.driver === "antigravity" ? (
+          <GoogleMark />
+        ) : (
+          <ProviderInstanceIcon
+            driverKind={pool.driver}
+            displayName={label}
+            indicatorBackground="var(--background)"
+            className="size-5"
+            iconClassName="size-4 text-foreground/80"
+          />
+        )}
         {label}
       </h2>
       {windows.map((window) => {
@@ -681,24 +690,130 @@ function PoolSection({ pool, now }: { readonly pool: LimitPool; readonly now: nu
   );
 }
 
+const LIMIT_DRIVER_LABELS: Readonly<Partial<Record<string, string>>> = {
+  claudeAgent: "Claude",
+  antigravity: "Google",
+  grok: "Grok",
+};
+const LIMIT_DRIVER_ORDER = ["claudeAgent", "antigravity", "codex", "grok"];
+const creditBalanceFormat = new Intl.NumberFormat(undefined, {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
+function limitDriverPosition(driver: string) {
+  const position = LIMIT_DRIVER_ORDER.indexOf(driver);
+  return position < 0 ? LIMIT_DRIVER_ORDER.length : position;
+}
+
+function GoogleMark() {
+  return (
+    <svg aria-hidden="true" className="size-4 shrink-0" viewBox="0 0 48 48">
+      <path
+        fill="#4285F4"
+        d="M43.61 24.46c0-1.36-.12-2.66-.35-3.92H24v7.43h11a9.43 9.43 0 0 1-4.08 6.19V39h6.61c3.85-3.55 6.08-8.78 6.08-14.54Z"
+      />
+      <path
+        fill="#34A853"
+        d="M24 44c5.51 0 10.13-1.83 13.51-4.96l-6.61-4.84c-1.83 1.23-4.17 1.96-6.9 1.96-5.33 0-9.85-3.6-11.46-8.44H5.71v4.99A20 20 0 0 0 24 44Z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M12.54 27.72a12.02 12.02 0 0 1 0-7.44v-4.99H5.71a20 20 0 0 0 0 17.42l6.83-4.99Z"
+      />
+      <path
+        fill="#EA4335"
+        d="M24 11.84c3 0 5.69 1.03 7.8 3.06l5.85-5.85C34.12 5.92 29.51 4 24 4A20 20 0 0 0 5.71 15.29l6.83 4.99c1.61-4.84 6.13-8.44 11.46-8.44Z"
+      />
+    </svg>
+  );
+}
+
+function CodexCreditsFooter({ accounts }: { readonly accounts: readonly LimitAccount[] }) {
+  const gt = useGT();
+  if (accounts.length === 0) return null;
+  return (
+    <div
+      role="group"
+      aria-label={gt`Codex credits`}
+      className="divide-y divide-border border-y border-border bg-muted/25"
+    >
+      {accounts.map((account) => {
+        const { creditBalance, resetCredits } = account.limits;
+        const count = resetCredits?.availableCount ?? 0;
+        return (
+          <div
+            key={account.key}
+            className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-3 py-2 text-xs text-muted-foreground"
+          >
+            <span className="inline-flex items-center gap-2">
+              <OpenAI className="size-4 shrink-0" aria-hidden="true" />
+              {accounts.length > 1 ? <AccountName account={account} /> : null}
+              {creditBalance === undefined ? null : (
+                <strong className="text-sm font-semibold text-foreground tabular-nums">
+                  {creditBalanceFormat.format(creditBalance)}
+                </strong>
+              )}
+            </span>
+            {count === 0 ? null : (
+              <span className="tabular-nums">
+                {gt`${plural(
+                  { count },
+                  { one: part`+ ${{ count }} Reset`, other: part`+ ${{ count }} Resets` },
+                )}`}
+              </span>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 export function UsageLimitsPooled({
   presentations,
   now,
+  showGoogle,
 }: {
   readonly presentations: Parameters<typeof collectLimitAccounts>[0];
   readonly now: number;
+  readonly showGoogle: boolean;
 }) {
   const gt = useGT();
   const m = useMessages();
   const [segmentPopover] = useState(() => PopoverCreateHandle<SegmentPayload>());
   const segmentPopoverActions = useRef<PopoverPrimitive.Root.Actions | null>(null);
-  const pools = collectLimitPools(collectLimitAccounts(presentations), now);
+  const accounts = collectLimitAccounts(presentations);
+  const pools = collectLimitPools(accounts, now).toSorted(
+    (left, right) => limitDriverPosition(left.driver) - limitDriverPosition(right.driver),
+  );
+  const hasGooglePool = pools.some((pool) => pool.driver === "antigravity");
+  const googleSignedIn = [...presentations.values()].some((presentation) =>
+    presentation.serverConfig?.providers.some(
+      (provider) => provider.driver === "antigravity" && provider.auth.status === "authenticated",
+    ),
+  );
+  const showGooglePlaceholder = showGoogle && !hasGooglePool;
+  const creditAccounts = accounts.filter(
+    (account) =>
+      account.driver === "codex" &&
+      (account.limits.creditBalance !== undefined ||
+        (account.limits.resetCredits?.availableCount ?? 0) > 0),
+  );
   const quotaSources = collectHttpQuotaSources(presentations);
-  const notices = collectLimitNotices(presentations, m);
+  const notices = collectLimitNotices(
+    presentations,
+    m,
+    (provider) =>
+      showGooglePlaceholder &&
+      provider.driver === "antigravity" &&
+      provider.auth.status !== "authenticated",
+  );
   const externalLinks = collectExternalUsageLinks(presentations, m);
   return (
     <div className="flex flex-col gap-8">
       {pools.length === 0 &&
+      !showGooglePlaceholder &&
       notices.length === 0 &&
       externalLinks.length === 0 &&
       quotaSources.length === 0 ? (
@@ -707,11 +822,32 @@ export function UsageLimitsPooled({
         </p>
       ) : null}
       <SegmentPopoverContext value={segmentPopover}>
-        {pools.map((pool) => (
-          <Fragment key={pool.driver}>
-            <PoolSection pool={pool} now={now} />
-          </Fragment>
-        ))}
+        <div className="grid gap-4">
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+            {pools
+              .filter((pool) => pool.driver === "claudeAgent")
+              .map((pool) => (
+                <PoolSection key={pool.driver} pool={pool} now={now} />
+              ))}
+            {showGooglePlaceholder ? (
+              <section className="min-w-0 border-t border-border pt-2">
+                <h2 className="mb-1 flex items-center gap-2 text-sm font-medium">
+                  <GoogleMark />
+                  Google
+                </h2>
+                <p className="py-2 text-xs text-muted-foreground">
+                  {googleSignedIn ? gt`No limits available` : gt`Not signed in`}
+                </p>
+              </section>
+            ) : null}
+            {pools
+              .filter((pool) => pool.driver !== "claudeAgent")
+              .map((pool) => (
+                <PoolSection key={pool.driver} pool={pool} now={now} />
+              ))}
+          </div>
+          <CodexCreditsFooter accounts={creditAccounts} />
+        </div>
       </SegmentPopoverContext>
       <Popover handle={segmentPopover} actionsRef={segmentPopoverActions}>
         {({ payload }) =>

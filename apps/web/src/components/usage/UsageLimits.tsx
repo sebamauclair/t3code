@@ -414,5 +414,11 @@ export function UsageLimitsSection({
       ];
     }),
   );
-  return <UsageLimitsPooled presentations={selected} now={now} />;
+  return (
+    <UsageLimitsPooled
+      presentations={selected}
+      now={now}
+      showGoogle={!hiddenProviders.has("antigravity")}
+    />
+  );
 }

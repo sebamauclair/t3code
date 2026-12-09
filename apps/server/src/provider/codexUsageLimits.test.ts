@@ -13,6 +13,22 @@ import {
 const checkedAt = "2026-07-18T10:00:00.000Z";
 
 describe("codexRateLimitsToLimits", () => {
+  it("keeps the spendable balance separate from reset credits", () => {
+    const limits = codexRateLimitsToLimits({
+      checkedAt,
+      snapshot: { credits: { balance: "18.375" } },
+      resetCredits: { availableCount: 1 },
+    });
+    expect(limits.creditBalance).toBe(18.375);
+    expect(limits.resetCredits?.availableCount).toBe(1);
+  });
+
+  it.each([null, "", "-1", "Infinity"])("omits invalid credit balances (%s)", (balance) => {
+    expect(
+      codexRateLimitsToLimits({ checkedAt, snapshot: { credits: { balance } } }).creditBalance,
+    ).toBeUndefined();
+  });
+
   it("keeps a seat-based workspace with a zero credit cap usable while its plan windows have room", () => {
     const usageLimits = codexRateLimitsToLimits({
       checkedAt,
