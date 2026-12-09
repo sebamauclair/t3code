@@ -492,7 +492,7 @@ function SidebarUpdateControl() {
           }
           aria-disabled={isInteractionDisabled || undefined}
           className={cn(
-            "inline-flex size-8 items-center justify-center rounded-full outline-hidden ring-ring transition-colors focus-visible:ring-2 focus-visible:ring-inset",
+            "inline-flex size-[50px] items-center justify-center rounded-lg border border-sidebar-border bg-sidebar-control-surface outline-hidden ring-ring transition-colors focus-visible:ring-2 focus-visible:ring-inset [&>svg]:size-6",
             isInteractionDisabled ? "cursor-not-allowed" : "cursor-pointer",
             showUpdateIconState
               ? cn(

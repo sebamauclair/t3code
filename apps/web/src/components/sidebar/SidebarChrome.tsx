@@ -207,16 +207,22 @@ function SidebarUtilityItem({
   icon,
   label,
   onClick,
+  large = false,
 }: {
   icon: ReactNode;
   label: string;
   onClick: () => void;
+  large?: boolean;
 }) {
   return (
     <SidebarMenuItem className="shrink-0">
       <SharedTooltipTrigger
         render={
-          <SidebarMenuButton aria-label={label} onClick={onClick} size="icon">
+          <SidebarMenuButton
+            aria-label={label}
+            onClick={onClick}
+            size={large ? "shortcut" : "icon"}
+          >
             {icon}
           </SidebarMenuButton>
         }
@@ -284,6 +290,7 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
       ) : (
         <>
           <SidebarUtilityItem
+            large
             icon={<SettingsIcon />}
             label={gt`Settings`}
             onClick={handleSettingsClick}
